@@ -26,3 +26,6 @@ jobs:
 
       - name: Run tests
         run: npm test -- --watchAll=false
+
+      - name: Build production bundle
+        run: npm run build
