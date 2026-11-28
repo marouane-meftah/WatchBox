@@ -15,6 +15,8 @@ export default function MovieDetails({
 }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [canRetry, setCanRetry] = useState(false);
+  const [requestAttempt, setRequestAttempt] = useState(0);
   const [movie, setMovie] = useState({});
   const [userRating, setUserRating] = useState(null);
 
@@ -37,6 +39,7 @@ export default function MovieDetails({
     async function fetchMovieDetails() {
       setIsLoading(true);
       setError("");
+      setCanRetry(false);
       setMovie({});
       setUserRating(null);
 
@@ -49,11 +52,15 @@ export default function MovieDetails({
 
         const data = await res.json();
         if (data.Response === "False") {
-          throw new Error(data.Error || "Could not find movie details.");
+          setError(data.Error || "Could not find movie details.");
+          return;
         }
         setMovie(data);
       } catch (err) {
-        if (err.name !== "AbortError") setError(err.message);
+        if (err.name !== "AbortError") {
+          setError("Could not load movie details. Check your connection and try again.");
+          setCanRetry(true);
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -61,7 +68,7 @@ export default function MovieDetails({
 
     fetchMovieDetails();
     return () => controller.abort();
-  }, [selectedId]);
+  }, [selectedId, requestAttempt]);
   function handleCloseMovie() {
     setSelectedId(null);
   }
@@ -92,6 +99,11 @@ export default function MovieDetails({
             &larr;
           </button>
           <ErrorMessage message={error} />
+          {canRetry && (
+            <button className="btn-add" onClick={() => setRequestAttempt((attempt) => attempt + 1)}>
+              Retry
+            </button>
+          )}
         </>
       ) : (
         <>
