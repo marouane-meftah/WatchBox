@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import StarRating from "./StarRating";
 import Loader from "./Loader";
 import ErrorMessage from "./ErrorMessage";
+import { displayValue, numericValue, posterUrl } from "../utils";
 
 const KEY = "86499953";
 
@@ -70,8 +71,8 @@ export default function MovieDetails({
       title,
       year,
       poster,
-      runtime: Number(runtime.split(" ")[0]),
-      imdbRating: Number(imdbRating),
+      runtime: numericValue(runtime),
+      imdbRating: numericValue(imdbRating),
       userRating,
     };
     setWatched((watched) => [...watched, newWatchedMovie]);
@@ -98,16 +99,16 @@ export default function MovieDetails({
             <button className="btn-back" onClick={handleCloseMovie}>
               &larr;
             </button>
-            <img src={poster} alt={`Poster of ${movie} movie`} />
+            <img src={posterUrl(poster)} alt={`Poster of ${displayValue(title, "movie")}`} />
             <div className="details-overview">
-              <h2>{title}</h2>
+              <h2>{displayValue(title)}</h2>
               <p>
-                {released} &bull; {runtime}
+                {displayValue(released)} &bull; {displayValue(runtime)}
               </p>
-              <p>{genre}</p>
+              <p>{displayValue(genre)}</p>
               <p>
                 <span>⭐️</span>
-                {imdbRating} IMDb rating
+                {displayValue(imdbRating)} IMDb rating
               </p>
             </div>
           </header>
@@ -135,10 +136,10 @@ export default function MovieDetails({
               )}
             </div>
             <p>
-              <em>{plot}</em>
+              <em>{displayValue(plot, "Plot unavailable.")}</em>
             </p>
-            <p>Starring {actors}</p>
-            <p>Directed by {director}</p>
+            <p>Starring {displayValue(actors)}</p>
+            <p>Directed by {displayValue(director)}</p>
           </section>
         </>
       )}
