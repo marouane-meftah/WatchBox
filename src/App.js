@@ -14,11 +14,16 @@ import WatchedMoviesList from "./components/WatchedMoviesList";
 // this is a github test
 
 const KEY = "86499953";
+const MIN_QUERY_LENGTH = 3;
+const SEARCH_DELAY_MS = 350;
 
 export default function App() {
   const [movies, setMovies] = useState([]);
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [error, setError] = useState("");
+  const [canRetry, setCanRetry] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [watched, setWatched] = useState(() => {
@@ -39,49 +44,57 @@ export default function App() {
     }
   }, [watched]);
 
-  useEffect(
-    function () {
-      const controller = new AbortController();
-      async function fetchMovies() {
-        try {
-          setIsLoading(true);
-          setError("");
-          const res = await fetch(
-            `https://www.omdbapi.com/?apikey=${KEY}&s=${query}`,
-            { signal: controller.signal }
-          );
-          if (!res.ok) throw new Error("somthing went wrong with fetching");
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setDebouncedQuery(query.trim());
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timeoutId);
+  }, [query]);
 
-          const data = await res.json();
-          // console.log(data);
+  useEffect(() => {
+    const controller = new AbortController();
 
-          if (data.Response === "False") throw new Error("No movies found");
+    async function fetchMovies() {
+      setIsLoading(true);
+      setError("");
+      setCanRetry(false);
 
-          setMovies(data.Search);
-        } catch (err) {
-          if (err.name !== "AbortError") {
-            console.log(err);
-            setError(err.message);
-          }
-        } finally {
-          if (!controller.signal.aborted) setIsLoading(false);
+      try {
+        const params = new URLSearchParams({ apikey: KEY, s: debouncedQuery });
+        const res = await fetch(`https://www.omdbapi.com/?${params}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Could not reach the movie service.");
+
+        const data = await res.json();
+        if (data.Response === "False") {
+          setMovies([]);
+          setError(data.Error === "Movie not found!" ? "No movies found." : data.Error);
+          return;
         }
+        setMovies(Array.isArray(data.Search) ? data.Search : []);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError("Search failed. Check your connection and try again.");
+          setCanRetry(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
-      if (query.length < 3) {
-        setMovies([]);
-        setError("");
-        setIsLoading(false);
-        return;
-      }
-      fetchMovies();
+    }
 
-      return function () {
-        controller.abort();
-      };
-    },
-    [query]
-  );
-  
+    if (debouncedQuery.length < MIN_QUERY_LENGTH) {
+      setMovies([]);
+      setError("");
+      setCanRetry(false);
+      setIsLoading(false);
+      return;
+    }
+
+    fetchMovies();
+    return () => controller.abort();
+  }, [debouncedQuery, searchAttempt]);
+
   function handleRemoveMovie(id) {
     setWatched((watched) => watched.filter((movie) => movie.imdbID !== id));
   }
@@ -96,11 +109,20 @@ export default function App() {
       <Main>
         {query.length > 2 && !selectedId && (
           <SearchBox>
-            {isLoading && <Loader />}
-            {!isLoading && !error && movies.length > 0 && (
+            {(isLoading || (query.trim().length >= MIN_QUERY_LENGTH && query.trim() !== debouncedQuery)) && <Loader />}
+            {!isLoading && query.trim() === debouncedQuery && !error && movies.length > 0 && (
               <MoviesList movies={movies} onSelectMovie={setSelectedId} />
             )}
-            {error && <ErrorMessage message={error} />}
+            {query.trim() === debouncedQuery && error && (
+              <>
+                <ErrorMessage message={error} />
+                {canRetry && (
+                  <button className="btn-add" onClick={() => setSearchAttempt((attempt) => attempt + 1)}>
+                    Retry
+                  </button>
+                )}
+              </>
+            )}
           </SearchBox>
         )}
 
