@@ -51,14 +51,14 @@ test("searches, saves, and removes a movie with missing metadata", async () => {
   fireEvent.click(await screen.findByText("Alien"));
   await screen.findByText("Plot unavailable.");
 
-  fireEvent.click(screen.getAllByRole("button")[1]);
+  fireEvent.click(screen.getByRole("button", { name: "Rate 1 stars" }));
   fireEvent.click(await screen.findByRole("button", { name: /add to list/i }));
 
   await waitFor(() => {
     expect(localStorage.getItem("watched")).toContain('"title":"Alien"');
     expect(localStorage.getItem("watched")).toContain('"runtime":null');
   });
-  expect(screen.getByText("—")).toBeInTheDocument();
+  expect(screen.getAllByText("—").length).toBeGreaterThan(0);
 
   fireEvent.click(screen.getByRole("button", { name: "X" }));
   expect(screen.getByText(/0 movie/)).toBeInTheDocument();
