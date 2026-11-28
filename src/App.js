@@ -69,7 +69,9 @@ export default function App() {
         const data = await res.json();
         if (data.Response === "False") {
           setMovies([]);
-          setError(data.Error === "Movie not found!" ? "No movies found." : data.Error);
+          const noResults = data.Error === "Movie not found!";
+          setError(noResults ? "No movies found." : data.Error || "Search could not be completed.");
+          setCanRetry(!noResults);
           return;
         }
         setMovies(Array.isArray(data.Search) ? data.Search : []);
