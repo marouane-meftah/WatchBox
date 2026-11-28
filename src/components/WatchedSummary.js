@@ -1,15 +1,11 @@
-const average = (arr) => {
-  const sum = arr.reduce((acc, cur) => acc + cur, 0); // Calculate the sum of all elements
-  const avg = sum / arr.length; // Calculate the average
-  return avg.toFixed(2); // Return the average with two decimal places
-};
+import { average } from "../utils";
 export default function WatchedSummary({ watched }) {
   const avgImdbRating =
-    watched.length > 0 ? average(watched.map((movie) => movie.imdbRating)) : 0;
+    average(watched.map((movie) => movie.imdbRating));
   const avgUserRating =
-    watched.length > 0 ? average(watched.map((movie) => movie.userRating)) : 0;
+    average(watched.map((movie) => movie.userRating));
   const avgRuntime =
-    watched.length > 0 ? average(watched.map((movie) => movie.runtime)) : 0;
+    average(watched.map((movie) => movie.runtime));
 
   return (
     <div className="summary">
