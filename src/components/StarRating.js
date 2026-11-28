@@ -57,6 +57,7 @@ export default function StarRating({
             onHoverOut={() => setTempRating(0)}
             color={color}
             size={size}
+            ratingValue={i + 1}
           />
         ))}
       </div>
@@ -69,7 +70,7 @@ export default function StarRating({
   );
 }
 
-function Star({ onRate, full, onHoverIn, onHoverOut, color, size }) {
+function Star({ onRate, full, onHoverIn, onHoverOut, color, size, ratingValue }) {
   const starStyle = {
     width: `${size}px`,
     height: `${size}px`,
@@ -80,6 +81,7 @@ function Star({ onRate, full, onHoverIn, onHoverOut, color, size }) {
   return (
     <span
       role="button"
+      aria-label={`Rate ${ratingValue} stars`}
       style={starStyle}
       onClick={onRate}
       onMouseEnter={onHoverIn}

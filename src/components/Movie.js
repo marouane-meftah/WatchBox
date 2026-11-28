@@ -1,12 +1,14 @@
+import { displayValue, posterUrl } from "../utils";
+
 export default function Movie({ movie, onSelectMovie }) {
     return (
       <li onClick={() => onSelectMovie(movie.imdbID)}>
-        <img src={movie.Poster} alt={`${movie.Title} poster`} />
-        <h3>{movie.Title}</h3>
+        <img src={posterUrl(movie.Poster)} alt={`${displayValue(movie.Title, "Movie")} poster`} />
+        <h3>{displayValue(movie.Title)}</h3>
         <div>
           <p>
             <span>🗓</span>
-            <span>{movie.Year}</span>
+            <span>{displayValue(movie.Year)}</span>
           </p>
         </div>
       </li>

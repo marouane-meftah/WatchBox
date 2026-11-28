@@ -1,21 +1,23 @@
 
+import { displayValue, posterUrl } from "../utils";
+
 export default function WatchedMovie({ movie, handleRemoveMovie }) {
     return (
       <li>
-        <img src={movie.poster} alt={`${movie.title} poster`} />
-        <h3>{movie.title}</h3>
+        <img src={posterUrl(movie.poster)} alt={`${displayValue(movie.title, "Movie")} poster`} />
+        <h3>{displayValue(movie.title)}</h3>
         <div>
           <p>
             <span>⭐️</span>
-            <span>{movie.imdbRating}</span>
+            <span>{displayValue(movie.imdbRating)}</span>
           </p>
           <p>
             <span>🌟</span>
-            <span>{movie.userRating}</span>
+            <span>{displayValue(movie.userRating)}</span>
           </p>
           <p>
             <span>⏳</span>
-            <span>{movie.runtime} min</span>
+            <span>{displayValue(movie.runtime)} min</span>
           </p>
         </div>
         <button
