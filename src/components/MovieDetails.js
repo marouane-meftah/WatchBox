@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import StarRating from "./StarRating";
 import Loader from "./Loader";
+import ErrorMessage from "./ErrorMessage";
 
 const KEY = "86499953";
 
@@ -12,9 +13,9 @@ export default function MovieDetails({
   watched,
 }) {
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const [movie, setMovie] = useState({});
   const [userRating, setUserRating] = useState(null);
-  console.log(movie);
 
   const {
     Title: title,
@@ -29,21 +30,37 @@ export default function MovieDetails({
     Genre: genre,
   } = movie;
 
-  useEffect(
-    function () {
-      async function fetchMovieDetails() {
-        setIsLoading(true);
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchMovieDetails() {
+      setIsLoading(true);
+      setError("");
+      setMovie({});
+      setUserRating(null);
+
+      try {
         const res = await fetch(
-          `https://www.omdbapi.com/?apikey=${KEY}&i=${selectedId}`
+          `https://www.omdbapi.com/?apikey=${KEY}&i=${selectedId}`,
+          { signal: controller.signal }
         );
+        if (!res.ok) throw new Error("Something went wrong fetching the movie.");
+
         const data = await res.json();
+        if (data.Response === "False") {
+          throw new Error(data.Error || "Could not find movie details.");
+        }
         setMovie(data);
-        setIsLoading(false);
+      } catch (err) {
+        if (err.name !== "AbortError") setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
-      fetchMovieDetails();
-    },
-    [selectedId]
-  );
+    }
+
+    fetchMovieDetails();
+    return () => controller.abort();
+  }, [selectedId]);
   function handleCloseMovie() {
     setSelectedId(null);
   }
@@ -68,6 +85,13 @@ export default function MovieDetails({
     <div className="details">
       {isLoading ? (
         <Loader />
+      ) : error ? (
+        <>
+          <button className="btn-back" onClick={handleCloseMovie}>
+            &larr;
+          </button>
+          <ErrorMessage message={error} />
+        </>
       ) : (
         <>
           <header>

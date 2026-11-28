@@ -22,13 +22,22 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [watched, setWatched] = useState(() => {
-    const stored = localStorage.getItem("watched");
-    return stored ? JSON.parse(stored) : [];
+    try {
+      const stored = localStorage.getItem("watched");
+      const parsed = stored ? JSON.parse(stored) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
 
-  useEffect(function(){
-    localStorage.setItem("watched",JSON.stringify(watched))
-  },[watched])
+  useEffect(() => {
+    try {
+      localStorage.setItem("watched", JSON.stringify(watched));
+    } catch {
+      // The app can still be used if browser storage is unavailable.
+    }
+  }, [watched]);
 
   useEffect(
     function () {
@@ -55,7 +64,7 @@ export default function App() {
             setError(err.message);
           }
         } finally {
-          setIsLoading(false);
+          if (!controller.signal.aborted) setIsLoading(false);
         }
       }
       if (query.length < 3) {
@@ -97,17 +106,13 @@ export default function App() {
 
         {selectedId ? (
           <Box>
-            {isLoading ? (
-              <Loader />
-            ) : (
-              <MovieDetails
-                selectedId={selectedId}
-                setSelectedId={setSelectedId}
-                setWatched={setWatched}
-                clearQuery={setQuery}
-                watched={watched}
-              />
-            )}
+            <MovieDetails
+              selectedId={selectedId}
+              setSelectedId={setSelectedId}
+              setWatched={setWatched}
+              clearQuery={setQuery}
+              watched={watched}
+            />
           </Box>
         ) : (
           <Box>
