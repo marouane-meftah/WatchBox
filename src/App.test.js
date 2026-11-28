@@ -81,3 +81,27 @@ test("offers retry after a temporary search failure", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   expect(await screen.findByText("Alien")).toBeInTheDocument();
 });
+
+test("offers retry when loading movie details fails", async () => {
+  let detailAttempts = 0;
+  global.fetch = jest.fn((url) => {
+    if (String(url).includes("&s=")) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ Response: "True", Search: [searchResult] }),
+      });
+    }
+    detailAttempts += 1;
+    if (detailAttempts === 1) return Promise.reject(new Error("offline"));
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(movieDetails) });
+  });
+
+  render(<App />);
+  fireEvent.change(screen.getByPlaceholderText(/search movies/i), {
+    target: { value: "Alien" },
+  });
+  fireEvent.click(await screen.findByText("Alien"));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await screen.findByText("Plot unavailable.");
+});
